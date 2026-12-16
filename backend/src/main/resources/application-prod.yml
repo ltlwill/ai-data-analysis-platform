@@ -1,0 +1,64 @@
+# 生产数据库连接不写入仓库，由服务器外置配置或环境变量提供：
+#
+# 数据源结构：spring.datasource.dynamic.datasource 下三个数据源
+#   master：primary 默认路由，BI 业务库（可写）
+#           环境变量 BI_DB_URL / BI_DB_USER / BI_DB_PASSWORD
+#   user  ：业务库（原 ERP 只读库），连接池 read-only: true，只读
+#           环境变量 DB_URL / DB_USER / DB_PASSWORD
+#   auth  ：可写，权限库（存放 bi_business / bi_permission / bi_user_permission）
+#           环境变量 AUTH_DB_URL / AUTH_DB_USER / AUTH_DB_PASSWORD
+#   业务代码访问原 ERP 表用 @DS(DataSourceNames.USER) 切到只读库，权限库用 @DS(DataSourceNames.AUTH)；数据源之间不做跨库事务。
+#
+# 方式一（推荐）：在服务器任意目录创建 application-prod.yml，例如 /opt/wh-analysis/config/application-prod.yml
+#   按上述结构覆盖各数据源的 url / username / password（变量名见下方 master、user、auth 三段的 `${...}` 引用）
+#   启动时追加参数：--spring.config.additional-location=optional:file:/opt/wh-analysis/config/
+#   （该目录中 application-prod.yml 的配置优先级高于 jar 内同名文件）
+#
+# 方式二：直接注入环境变量 BI_DB_URL / BI_DB_USER / BI_DB_PASSWORD、DB_URL / DB_USER / DB_PASSWORD 与 AUTH_DB_URL / AUTH_DB_USER / AUTH_DB_PASSWORD
+#
+# 未提供 url/username 时应用启动会因占位符无法解析而失败，避免误连默认库。
+server:
+  port: ${SERVER_PORT:18082}
+  servlet:
+    context-path: /api
+  shutdown: graceful
+spring:
+  datasource:
+    dynamic:
+      datasource:
+        master:
+          url: ${BI_DB_URL:}
+          username: ${BI_DB_USER}
+          password: ${BI_DB_PASSWORD:}
+          hikari:
+            pool-name: wh-master-prod-pool
+            maximum-pool-size: 30
+            minimum-idle: 5
+            read-only: true
+            connection-timeout: 5000
+            initialization-fail-timeout: -1
+        user:
+          url: ${DB_URL}
+          username: ${DB_USER}
+          password: ${DB_PASSWORD:}
+          hikari:
+            pool-name: wh-user-prod-pool
+            maximum-pool-size: 10
+            minimum-idle: 3
+            read-only: true
+        auth:
+          url: ${AUTH_DB_URL:}
+          username: ${AUTH_DB_USER:}
+          password: ${AUTH_DB_PASSWORD:}
+          hikari:
+            pool-name: wh-auth-prod-pool
+            maximum-pool-size: 10
+            minimum-idle: 2
+
+logging:
+  level:
+    com.xh.bi: error
+
+notify:
+  endpoint: ${NOTIFY_ENDPOINT:}
+  authorization: ${NOTIFY_AUTHORIZATION:}

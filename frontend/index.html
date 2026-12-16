@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" />
+    <title>%VITE_APP_TITLE%</title>
+    <script>
+      (function () {
+        var dark = false
+        try {
+          var stored = localStorage.getItem('xh_bi_app_theme')
+          if (stored === 'light' || stored === 'dark') {
+            dark = stored === 'dark'
+          } else {
+            dark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          }
+        } catch (e) {
+          dark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        }
+        var root = document.documentElement
+        root.dataset.theme = dark ? 'dark' : 'light'
+        root.style.colorScheme = dark ? 'dark' : 'light'
+        root.style.backgroundColor = dark ? '#0e1719' : '#f5f7f8'
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

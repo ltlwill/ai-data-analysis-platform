@@ -1,0 +1,93 @@
+server:
+  port: ${SERVER_PORT:18082}
+  servlet:
+    context-path: /api
+  shutdown: graceful
+  compression:
+    enabled: true
+    mime-types: text/plain,text/css,text/javascript,text/xml,text/x-component,application/javascript,application/x-javascript,application/xml,application/json,application/xhtml+xml,application/rss+xml,application/atom+xml,image/svg+xml
+    min-response-size: 1024
+
+spring:
+  application:
+    name: xh-bi-admin
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    dynamic:
+      primary: master
+      strict: false
+      datasource:
+        master:
+          url: ${BI_DB_URL:jdbc:mysql://127.0.0.1:3306/bi_db?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true&connectTimeout=1000&socketTimeout=1000}
+          username: ${BI_DB_USER:}
+          password: ${BI_DB_PASSWORD:}
+          hikari:
+            pool-name: wh-master-dev-pool
+            maximum-pool-size: 5
+            minimum-idle: 1
+            connection-timeout: 5000
+            # 未配置数据库时也允许应用启动，便于先跑通框架
+            initialization-fail-timeout: -1
+            read-only: true
+        user:
+          url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/wh_analysis?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true&connectTimeout=1000&socketTimeout=1000}
+          username: ${DB_USER:}
+          password: ${DB_PASSWORD:}
+          hikari:
+            pool-name: wh-user-dev-pool
+            read-only: true
+            connection-timeout: 5000
+            # 未配置数据库时也允许应用启动，便于先跑通框架
+            initialization-fail-timeout: -1
+        auth:
+          url: ${AUTH_DB_URL:jdbc:mysql://127.0.0.1:3306/auth_db?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true&connectTimeout=1000&socketTimeout=1000}
+          username: ${AUTH_DB_USER:}
+          password: ${AUTH_DB_PASSWORD:}
+          hikari:
+            connection-timeout: 5000
+            initialization-fail-timeout: -1
+  jackson:
+    time-zone: Asia/Shanghai
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+# 第三方企业微信批量通知接口，各环境在 application-{profile}.yml 中覆盖或由环境变量提供
+notify:
+  endpoint: ${NOTIFY_ENDPOINT:}
+  authorization: ${NOTIFY_AUTHORIZATION:}
+
+logging:
+  level:
+    root: info
+
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  # 12 小时有效，30 分钟无操作自动过期
+  # timeout: 43200
+  # active-timeout: 1800
+  # 15 小时有效，不因无操作而失效
+  timeout: 54000
+  active-timeout: -1
+  is-concurrent: true
+  is-share: true
+  token-style: uuid
+  is-log: false
+  is-print: false

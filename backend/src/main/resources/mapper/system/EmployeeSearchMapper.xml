@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xh.bi.system.access.mapper.EmployeeSearchMapper">
+
+    <select id="searchEmployees" resultType="com.xh.bi.system.access.dto.EmployeeRow">
+        SELECT emp_no AS empNo, MAX(emp_name) AS empName
+        FROM erp_st_emp_base_info
+        WHERE work_status = '在职'
+          AND (emp_no LIKE CONCAT('%', #{keyword}, '%') OR emp_name LIKE CONCAT('%', #{keyword}, '%'))
+        GROUP BY emp_no
+        ORDER BY emp_no
+        LIMIT 20
+    </select>
+
+</mapper>
