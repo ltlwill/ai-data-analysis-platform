@@ -59,10 +59,8 @@ function open(card: PortalModule) {
             <p>{{ card.desc }}</p>
             <span class="biz-card-link">
               {{
-                card.linkType === 'external'
-                  ? card.openMode === 'new_tab'
-                    ? '新窗口打开'
-                    : '进入看板'
+                card.linkType === 'external' && card.openMode === 'new_tab'
+                  ? '新窗口打开'
                   : '进入模块'
               }}
               <n-icon :size="13"><arrow-forward-outline /></n-icon>
