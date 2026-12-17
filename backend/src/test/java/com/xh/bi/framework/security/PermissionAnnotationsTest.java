@@ -2,6 +2,7 @@ package com.xh.bi.framework.security;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.xh.bi.hr.controller.HrDashboardController;
+import com.xh.bi.hr.salary.controller.SalaryAnalysisController;
 import com.xh.bi.system.access.controller.AccessController;
 import com.xh.bi.system.menu.controller.MenuManageController;
 import com.xh.bi.workhours.dashboard.AnalysisController;
@@ -32,6 +33,11 @@ class PermissionAnnotationsTest {
     @Test
     void hrOverviewRequiresHrView() {
         assertPermission(HrDashboardController.class, "overview", PermissionCodes.HR_VIEW);
+    }
+
+    @Test
+    void salaryOverviewRequiresHrSalaryView() {
+        assertPermission(SalaryAnalysisController.class, "overview", PermissionCodes.HR_SALARY_VIEW);
     }
 
     @Test

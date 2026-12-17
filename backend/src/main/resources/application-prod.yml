@@ -31,7 +31,7 @@ spring:
           username: ${BI_DB_USER}
           password: ${BI_DB_PASSWORD:}
           hikari:
-            pool-name: wh-master-prod-pool
+            pool-name: bi-master-prod-pool
             maximum-pool-size: 30
             minimum-idle: 5
             read-only: true
@@ -42,7 +42,7 @@ spring:
           username: ${DB_USER}
           password: ${DB_PASSWORD:}
           hikari:
-            pool-name: wh-user-prod-pool
+            pool-name: bi-user-prod-pool
             maximum-pool-size: 10
             minimum-idle: 3
             read-only: true
@@ -51,7 +51,7 @@ spring:
           username: ${AUTH_DB_USER:}
           password: ${AUTH_DB_PASSWORD:}
           hikari:
-            pool-name: wh-auth-prod-pool
+            pool-name: bi-auth-prod-pool
             maximum-pool-size: 10
             minimum-idle: 2
 

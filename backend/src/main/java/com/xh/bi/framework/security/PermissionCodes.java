@@ -12,6 +12,7 @@ public final class PermissionCodes {
 
     public static final String HR_VIEW = "hr:view";
     public static final String HR_EXPORT = "hr:export";
+    public static final String HR_SALARY_VIEW = "hr:salary:view";
     public static final String ATTENDANCE_VIEW = "attendance:view";
     public static final String ATTENDANCE_EXPORT = "attendance:export";
     public static final String SALES_VIEW = "sales:view";

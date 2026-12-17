@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { init, use } from 'echarts/core'
-import { BarChart, LineChart } from 'echarts/charts'
+import { BarChart, LineChart, PieChart } from 'echarts/charts'
 import {
   DataZoomComponent,
   GridComponent,
@@ -11,10 +11,14 @@ import {
 import { CanvasRenderer } from 'echarts/renderers'
 import type { EChartsOption } from 'echarts'
 
-use([BarChart, LineChart, GridComponent, TooltipComponent, LegendComponent, DataZoomComponent, CanvasRenderer])
+use([BarChart, LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, DataZoomComponent, CanvasRenderer])
 
 const props = defineProps<{
   option: EChartsOption
+}>()
+
+const emit = defineEmits<{
+  'chart-click': [params: unknown]
 }>()
 
 const el = ref<HTMLDivElement>()
@@ -25,6 +29,7 @@ onMounted(() => {
   if (!el.value) return
   chart = init(el.value)
   chart.setOption(props.option)
+  chart.on('click', (params) => emit('chart-click', params))
   observer = new ResizeObserver(() => {
     if (!el.value || el.value.clientWidth <= 0 || el.value.clientHeight <= 0) return
     chart?.resize()

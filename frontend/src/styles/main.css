@@ -57,6 +57,11 @@ html[data-theme='light'] {
   --floating-bg: rgba(255, 255, 255, 0.92);
   --menu-tooltip-bg: #ffffff;
   --menu-tooltip-text: #333639;
+  --tooltip-bg: #f7faf9;
+  --tooltip-text: #46545c;
+  --tooltip-title: #11685f;
+  --tooltip-border: #d5e2df;
+  --tooltip-shadow: 0 2px 6px rgba(24, 53, 48, 0.06), 0 10px 24px rgba(24, 53, 48, 0.12);
   --back-top-bg: #ffffff;
   --scroll-thumb: rgba(124, 135, 152, 0.35);
   --scroll-thumb-hover: rgba(124, 135, 152, 0.55);
@@ -148,6 +153,11 @@ html[data-theme='dark'] {
   --floating-bg: rgba(21, 33, 37, 0.92);
   --menu-tooltip-bg: #1b2a2f;
   --menu-tooltip-text: #e7efee;
+  --tooltip-bg: #1b2a2f;
+  --tooltip-text: #b3c5c3;
+  --tooltip-title: #3cc4b2;
+  --tooltip-border: rgba(60, 196, 178, 0.22);
+  --tooltip-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 0, 0, 0.4);
   --back-top-bg: #152125;
   --scroll-thumb: rgba(130, 154, 153, 0.28);
   --scroll-thumb-hover: rgba(130, 154, 153, 0.45);

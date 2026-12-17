@@ -18,6 +18,16 @@ export interface ChartPalette {
     average: string
     normal: string
   }
+  salary: {
+    payroll: string
+    social: string
+    fund: string
+    severance: string
+    bonus: string
+    perCapitaCost: string
+    perCapitaSalary: string
+  }
+  categorical: string[]
   dataZoom: {
     backgroundColor: string
     borderColor: string
@@ -48,6 +58,27 @@ const LIGHT_PALETTE: ChartPalette = {
     average: '#11685f',
     normal: '#0f9d76',
   },
+  salary: {
+    payroll: '#11685f',
+    social: '#3f78c9',
+    fund: '#7c5cd6',
+    severance: '#e08a00',
+    bonus: '#d9534f',
+    perCapitaCost: '#11685f',
+    perCapitaSalary: '#3f78c9',
+  },
+  categorical: [
+    '#11685f',
+    '#3f78c9',
+    '#7c5cd6',
+    '#e08a00',
+    '#d9534f',
+    '#0f9d76',
+    '#2b8fa3',
+    '#b86b2b',
+    '#8e5bb5',
+    '#4f8a5b',
+  ],
   dataZoom: {
     backgroundColor: '#f7f9f9',
     borderColor: '#e3e9e8',
@@ -78,6 +109,27 @@ const DARK_PALETTE: ChartPalette = {
     average: '#3cc4b2',
     normal: '#39c9a0',
   },
+  salary: {
+    payroll: '#3cc4b2',
+    social: '#6ba6ff',
+    fund: '#a78bfa',
+    severance: '#f0a93b',
+    bonus: '#ff7378',
+    perCapitaCost: '#3cc4b2',
+    perCapitaSalary: '#6ba6ff',
+  },
+  categorical: [
+    '#3cc4b2',
+    '#6ba6ff',
+    '#a78bfa',
+    '#f0a93b',
+    '#ff7378',
+    '#39c9a0',
+    '#56b7cc',
+    '#e0995c',
+    '#c4a3ff',
+    '#7fcf8f',
+  ],
   dataZoom: {
     backgroundColor: '#132023',
     borderColor: '#24383d',

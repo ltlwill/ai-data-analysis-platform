@@ -38,6 +38,11 @@ const lightOverrides: GlobalThemeOverrides = {
     borderRadius: '8px',
     fontFamily,
   },
+  Tooltip: {
+    color: 'var(--tooltip-bg)',
+    textColor: 'var(--tooltip-text)',
+    boxShadow: '0 0 0 1px var(--tooltip-border), var(--tooltip-shadow)',
+  },
 }
 
 const darkOverrides: GlobalThemeOverrides = {
@@ -95,6 +100,11 @@ const darkOverrides: GlobalThemeOverrides = {
     scrollbarColorHover: 'rgba(130, 154, 153, 0.45)',
     borderRadius: '8px',
     fontFamily,
+  },
+  Tooltip: {
+    color: 'var(--tooltip-bg)',
+    textColor: 'var(--tooltip-text)',
+    boxShadow: '0 0 0 1px var(--tooltip-border), var(--tooltip-shadow)',
   },
 }
 

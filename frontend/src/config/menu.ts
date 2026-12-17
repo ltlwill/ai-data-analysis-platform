@@ -166,6 +166,13 @@ export const PAGE_CATALOG: readonly PageResource[] = [
     permission: 'hr:view',
   },
   {
+    routeName: 'hr-salary',
+    title: '薪酬分析',
+    icon: 'cash',
+    desc: '薪酬成本、人均水平与人员薪资明细',
+    permission: 'hr:salary:view',
+  },
+  {
     routeName: 'system-access',
     title: '权限分配',
     icon: 'shield',
@@ -211,12 +218,29 @@ export const MENU_TREE: readonly MenuItem[] = [
         order: 10,
         cacheEnabled: true,
       },
+    ],
+  },
+  {
+    key: 'hr-directory',
+    title: '人事',
+    icon: 'people',
+    order: 15,
+    children: [
       {
         routeName: 'hr',
         title: '人事分析',
         icon: 'people',
         permission: 'hr:view',
         desc: '组织、编制与人员结构分析（建设中）',
+        order: 10,
+        cacheEnabled: true,
+      },
+      {
+        routeName: 'hr-salary',
+        title: '薪酬分析',
+        icon: 'cash',
+        permission: 'hr:salary:view',
+        desc: '薪酬成本、人均水平与人员薪资明细',
         order: 20,
         cacheEnabled: true,
       },

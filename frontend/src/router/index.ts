@@ -3,6 +3,7 @@ import PortalLayout from '../layouts/PortalLayout.vue'
 import PortalHomeView from '../views/portal/PortalHomeView.vue'
 import DashboardView from '../business/workhours/views/DashboardView.vue'
 import HrPlaceholderView from '../business/hr/views/HrPlaceholderView.vue'
+import SalaryAnalysisView from '../business/hr/views/SalaryAnalysisView.vue'
 import LoginView from '../views/auth/LoginView.vue'
 import ExternalView from '../views/ExternalView.vue'
 import ForbiddenView from '../views/error/ForbiddenView.vue'
@@ -33,6 +34,11 @@ const router = createRouter({
           path: 'hr',
           name: 'hr',
           component: HrPlaceholderView,
+        },
+        {
+          path: 'hr/salary',
+          name: 'hr-salary',
+          component: SalaryAnalysisView,
         },
         {
           path: 'system/access',

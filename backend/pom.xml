@@ -12,10 +12,10 @@
     </parent>
 
     <groupId>com.xh</groupId>
-    <artifactId>wh-analysis</artifactId>
+    <artifactId>bi-server</artifactId>
     <version>1.0</version>
-    <name>wh-analysis</name>
-    <description>工时填报数据分析服务</description>
+    <name>bi-server</name>
+    <description>多业务 BI 分析平台后端服务</description>
 
     <properties>
         <java.version>17</java.version>
@@ -71,6 +71,10 @@
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-all</artifactId>
             <version>${hutool.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
         </dependency>
 
         <dependency>

@@ -10,7 +10,7 @@ server:
 
 spring:
   application:
-    name: xh-bi-admin
+    name: bi-server
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   datasource:
@@ -23,7 +23,7 @@ spring:
           username: ${BI_DB_USER:}
           password: ${BI_DB_PASSWORD:}
           hikari:
-            pool-name: wh-master-dev-pool
+            pool-name: bi-master-dev-pool
             maximum-pool-size: 5
             minimum-idle: 1
             connection-timeout: 5000
@@ -35,7 +35,7 @@ spring:
           username: ${DB_USER:}
           password: ${DB_PASSWORD:}
           hikari:
-            pool-name: wh-user-dev-pool
+            pool-name: bi-user-dev-pool
             read-only: true
             connection-timeout: 5000
             # 未配置数据库时也允许应用启动，便于先跑通框架
@@ -45,6 +45,7 @@ spring:
           username: ${AUTH_DB_USER:}
           password: ${AUTH_DB_PASSWORD:}
           hikari:
+            pool-name: bi-auth-dev-pool
             connection-timeout: 5000
             initialization-fail-timeout: -1
   jackson:
