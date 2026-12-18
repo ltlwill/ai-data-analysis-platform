@@ -36,7 +36,7 @@ import type {
 defineOptions({ name: 'SalaryAnalysisView' })
 
 type Dimension = 'jobLevel' | 'seniority' | 'education'
-type Tone = 'default' | 'ok' | 'bad' | 'warn' | 'info' | 'violet'
+type Tone = 'default' | 'ok' | 'bad' | 'warn' | 'info' | 'violet' | 'blue'
 type SelectValue = string | number | Array<string | number> | null
 type KpiMetricKey = 'laborCost' | 'perCapitaCost' | 'salaryTotal' | 'perCapitaSalary'
 type TrendDirection = 'up' | 'down' | 'flat'
@@ -415,7 +415,7 @@ const kpiItems = computed<KpiItem[]>(() => {
       label: '月度人均薪资',
       value: monthly ? formatKpiMoney(monthly.perCapitaSalary) : '-',
       foot: monthFoot,
-      tone: 'warn',
+      tone: 'blue',
       trends: monthlyTrends('perCapitaSalary'),
       trendsInline: true,
       description: METRIC_DESCRIPTIONS.perCapitaSalary.monthly,
@@ -448,7 +448,7 @@ const kpiItems = computed<KpiItem[]>(() => {
       label: '年度人均薪资',
       value: yearly ? formatKpiMoney(yearly.perCapitaSalary) : '-',
       foot: yearFoot,
-      tone: 'warn',
+      tone: 'blue',
       trends: yearlyTrend('perCapitaSalary'),
       description: METRIC_DESCRIPTIONS.perCapitaSalary.yearly,
     },
@@ -1188,6 +1188,23 @@ const columns: DataTableColumns<SalaryDetailRow> = [
 .salary-kpis :deep(.kpi-value) {
   font-size: 24px;
   overflow-wrap: anywhere;
+}
+
+.salary-kpis :deep(.kpi-help) {
+  opacity: 0;
+  transition: opacity 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+.salary-kpis :deep(.kpi-card:hover .kpi-help),
+.salary-kpis :deep(.kpi-card:focus-within .kpi-help),
+.salary-kpis :deep(.kpi-help:focus-visible) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .salary-kpis :deep(.kpi-help) {
+    opacity: 1;
+  }
 }
 
 .panel-empty {

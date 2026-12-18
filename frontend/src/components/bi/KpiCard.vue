@@ -16,7 +16,7 @@ withDefaults(
     value: string
     foot?: string
     footWrap?: boolean
-    tone?: 'default' | 'ok' | 'bad' | 'warn' | 'info' | 'violet'
+    tone?: 'default' | 'ok' | 'bad' | 'warn' | 'info' | 'violet' | 'blue'
     trends?: KpiTrend[]
     trendsInline?: boolean
     description?: string
@@ -175,6 +175,10 @@ withDefaults(
 
 .kpi-value.violet {
   color: var(--violet);
+}
+
+.kpi-value.blue {
+  color: var(--blue);
 }
 
 .kpi-trends {
