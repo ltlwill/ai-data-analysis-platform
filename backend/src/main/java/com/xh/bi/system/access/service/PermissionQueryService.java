@@ -1,5 +1,8 @@
 package com.xh.bi.system.access.service;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xh.bi.framework.datasource.DataSourceNames;
@@ -46,7 +49,7 @@ public class PermissionQueryService {
     }
 
     public List<String> permissionsOf(String empNo) {
-        if (empNo == null || empNo.isBlank()) {
+        if (StrUtil.isBlank(empNo)) {
             return List.of();
         }
         Instant now = clock.instant();
@@ -65,7 +68,7 @@ public class PermissionQueryService {
             cache.put(empNo, new CachedPermissions(now.plus(CACHE_TTL), granted));
         }
         List<String> publicCodes = publicMenuPermissionCodes(now);
-        if (publicCodes.isEmpty()) {
+        if (CollUtil.isEmpty(publicCodes)) {
             return granted;
         }
         Set<String> merged = new TreeSet<>(granted);
@@ -74,7 +77,7 @@ public class PermissionQueryService {
     }
 
     public void invalidate(String empNo) {
-        if (empNo != null && !empNo.isBlank()) {
+        if (StrUtil.isNotBlank(empNo)) {
             cache.remove(empNo);
         }
     }
@@ -91,7 +94,7 @@ public class PermissionQueryService {
         List<BiMenu> menus = menuMapper.selectList(new LambdaQueryWrapper<BiMenu>()
             .orderByAsc(BiMenu::getSort)
             .orderByAsc(BiMenu::getId));
-        List<BiMenu> rows = menus == null ? List.of() : menus;
+        List<BiMenu> rows = CollUtil.emptyIfNull(menus);
         Map<Long, BiMenu> byId = new LinkedHashMap<>();
         for (BiMenu row : rows) {
             if (row.getId() != null) {
@@ -106,7 +109,7 @@ public class PermissionQueryService {
                 continue;
             }
             String code = row.getPermissionCode();
-            if (code == null || code.isBlank() || code.startsWith("system:")) {
+            if (StrUtil.isBlank(code) || code.startsWith("system:")) {
                 continue;
             }
             if (row.getParentId() != null) {
@@ -123,7 +126,7 @@ public class PermissionQueryService {
     }
 
     private static int nvl(Integer value) {
-        return value == null ? 0 : value;
+        return ObjectUtil.defaultIfNull(value, 0);
     }
 
     private record CachedPermissions(Instant expiresAt, List<String> codes) {

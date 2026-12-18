@@ -1,5 +1,8 @@
 package com.xh.bi.system.access.service;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xh.bi.framework.common.BizException;
@@ -69,13 +72,13 @@ public class AccessService {
         Map<String, BiPermission> permissionByCode = new LinkedHashMap<>();
         Map<String, List<BiPermission>> permissionsByBiz = new LinkedHashMap<>();
         for (BiPermission permission : permissions) {
-            if (isBlank(permission.getCode())) continue;
+            if (StrUtil.isBlank(permission.getCode())) continue;
             permissionByCode.putIfAbsent(permission.getCode(), permission);
             permissionsByBiz.computeIfAbsent(permission.getBizCode(), key -> new ArrayList<>()).add(permission);
         }
         Set<String> menuPermissionCodes = menus.stream()
             .map(BiMenu::getPermissionCode)
-            .filter(code -> !isBlank(code))
+            .filter(StrUtil::isNotBlank)
             .collect(Collectors.toCollection(LinkedHashSet::new));
 
         Map<Long, List<BiMenu>> childrenByParent = new LinkedHashMap<>();
@@ -96,7 +99,7 @@ public class AccessService {
                 : List.of(node);
             List<PermissionNode> permissionsInMenu = menuPermissions(
                 node, leaves, permissionByCode, permissionsByBiz, menuPermissionCodes, usedCodes);
-            if (!permissionsInMenu.isEmpty()) {
+            if (CollUtil.isNotEmpty(permissionsInMenu)) {
                 result.add(new BusinessNode(
                     "menu-" + node.getId(),
                     node.getTitle(),
@@ -111,7 +114,7 @@ public class AccessService {
             knownBiz.add(biz.getCode());
             List<PermissionNode> remaining = remainingPermissions(
                 permissionsByBiz.getOrDefault(biz.getCode(), List.of()), usedCodes);
-            if (!remaining.isEmpty()) {
+            if (CollUtil.isNotEmpty(remaining)) {
                 result.add(new BusinessNode(
                     "unbound-" + biz.getCode(),
                     biz.getName() + "（未绑定菜单）",
@@ -123,7 +126,7 @@ public class AccessService {
         for (Map.Entry<String, List<BiPermission>> entry : permissionsByBiz.entrySet()) {
             if (knownBiz.contains(entry.getKey())) continue;
             List<PermissionNode> remaining = remainingPermissions(entry.getValue(), usedCodes);
-            if (!remaining.isEmpty()) {
+            if (CollUtil.isNotEmpty(remaining)) {
                 result.add(new BusinessNode(
                     "unbound-" + entry.getKey(),
                     entry.getKey() + "（未绑定菜单）",
@@ -146,7 +149,7 @@ public class AccessService {
         Set<String> relatedBiz = new LinkedHashSet<>();
         for (BiMenu leaf : leaves) {
             String code = leaf.getPermissionCode();
-            if (isBlank(code) || !usedCodes.add(code)) continue;
+            if (StrUtil.isBlank(code) || !usedCodes.add(code)) continue;
             BiPermission base = permissionByCode.get(code);
             boolean publicMenu = "public".equals(leaf.getAccessMode());
             if (!publicMenu) {
@@ -155,13 +158,13 @@ public class AccessService {
                 int status = groupStatus != 0 ? 1 : (leafStatus != 0 ? 1 : baseStatus);
                 result.add(new PermissionNode(code, leaf.getTitle(), "menu", nvl(leaf.getSort()), status));
             }
-            String bizCode = base != null && !isBlank(base.getBizCode()) ? base.getBizCode() : codePrefix(code);
+            String bizCode = base != null && StrUtil.isNotBlank(base.getBizCode()) ? base.getBizCode() : codePrefix(code);
             if (bizCode != null) relatedBiz.add(bizCode);
         }
         for (String bizCode : relatedBiz) {
             for (BiPermission permission : permissionsByBiz.getOrDefault(bizCode, List.of())) {
                 String code = permission.getCode();
-                if (isBlank(code) || menuPermissionCodes.contains(code) || !usedCodes.add(code)) continue;
+                if (StrUtil.isBlank(code) || menuPermissionCodes.contains(code) || !usedCodes.add(code)) continue;
                 int status = groupStatus != 0 ? 1 : nvl(permission.getStatus());
                 result.add(new PermissionNode(
                     code,
@@ -176,7 +179,7 @@ public class AccessService {
 
     private List<PermissionNode> remainingPermissions(List<BiPermission> permissions, Set<String> usedCodes) {
         return permissions.stream()
-            .filter(permission -> !isBlank(permission.getCode()) && !usedCodes.contains(permission.getCode()))
+            .filter(permission -> StrUtil.isNotBlank(permission.getCode()) && !usedCodes.contains(permission.getCode()))
             .map(permission -> new PermissionNode(
                 permission.getCode(),
                 permission.getName(),
@@ -187,23 +190,19 @@ public class AccessService {
     }
 
     private static String codePrefix(String code) {
-        if (code == null) return null;
+        if (StrUtil.isEmpty(code)) return null;
         int index = code.indexOf(':');
         return index > 0 ? code.substring(0, index) : null;
     }
 
     private static int nvl(Integer value) {
-        return value == null ? 0 : value;
-    }
-
-    private static boolean isBlank(String value) {
-        return value == null || value.isBlank();
+        return ObjectUtil.defaultIfNull(value, 0);
     }
 
     public AuthorizedUserPage authorizedUsers(String keyword, int page, int size) {
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(size, 1), 100);
-        String kw = keyword == null ? "" : keyword.trim();
+        String kw = StrUtil.trimToEmpty(keyword);
         long total = userPermissionMapper.countAuthorizedUsers(kw);
         List<AuthorizedUser> items = userPermissionMapper
             .selectAuthorizedUsers(kw, (safePage - 1) * safeSize, safeSize)
@@ -212,7 +211,7 @@ public class AccessService {
                 row.getEmpNo(),
                 row.getEmpName(),
                 Arrays.stream(row.getCodes().split(","))
-                    .filter(code -> !code.isBlank())
+                    .filter(StrUtil::isNotBlank)
                     .sorted()
                     .toList()))
             .toList();
@@ -228,9 +227,9 @@ public class AccessService {
                                             AuthorizedUserUpdate body,
                                             String operator,
                                             boolean operatorIsAdmin) {
-        List<String> requested = body.permissions() == null ? List.of() : body.permissions();
+        List<String> requested = CollUtil.emptyIfNull(body.permissions());
         Set<String> enabledCodes;
-        if (requested.isEmpty()) {
+        if (CollUtil.isEmpty(requested)) {
             enabledCodes = Set.of();
         } else {
             enabledCodes = permissionMapper.selectList(new LambdaQueryWrapper<BiPermission>()

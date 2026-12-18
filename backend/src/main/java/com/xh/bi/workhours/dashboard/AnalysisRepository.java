@@ -1,5 +1,6 @@
 package com.xh.bi.workhours.dashboard;
 
+import cn.hutool.core.util.StrUtil;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -187,7 +188,7 @@ public class AnalysisRepository {
     }
 
     private <T> List<T> queryInBatches(List<String> keys, String prefix, String suffix, RowMapper<T> mapper) {
-        List<String> values = keys.stream().filter(key -> key != null && !key.isBlank()).distinct().toList();
+        List<String> values = keys.stream().filter(StrUtil::isNotBlank).distinct().toList();
         List<T> rows = new ArrayList<>();
         for (int from = 0; from < values.size(); from += QUERY_BATCH_SIZE) {
             List<String> batch = values.subList(from, Math.min(from + QUERY_BATCH_SIZE, values.size()));

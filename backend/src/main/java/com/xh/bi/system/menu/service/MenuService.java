@@ -1,5 +1,8 @@
 package com.xh.bi.system.menu.service;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xh.bi.framework.common.BizException;
@@ -259,14 +262,12 @@ public class MenuService {
             .eq(BiUserPermission::getPermissionCode, permissionCode));
         permissionMapper.delete(new LambdaQueryWrapper<BiPermission>()
             .eq(BiPermission::getCode, permissionCode));
-        List<String> affectedUsers = grants == null
-            ? List.of()
-            : grants.stream()
-                .map(BiUserPermission::getEmpNo)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-        if (!affectedUsers.isEmpty()) {
+        List<String> affectedUsers = CollUtil.emptyIfNull(grants).stream()
+            .map(BiUserPermission::getEmpNo)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (CollUtil.isNotEmpty(affectedUsers)) {
             if (TransactionSynchronizationManager.isSynchronizationActive()) {
                 TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                     @Override
@@ -285,7 +286,7 @@ public class MenuService {
     }
 
     private boolean isManagedExternalCode(String permissionCode) {
-        return permissionCode != null && permissionCode.startsWith(MANAGED_EXTERNAL_PREFIX);
+        return StrUtil.isNotBlank(permissionCode) && permissionCode.startsWith(MANAGED_EXTERNAL_PREFIX);
     }
 
     private List<BiMenu> listAll() {
@@ -303,7 +304,7 @@ public class MenuService {
                 .map(child -> filterVisible(child, permissions))
                 .filter(Objects::nonNull)
                 .toList();
-            if (children.isEmpty()) {
+            if (CollUtil.isEmpty(children)) {
                 return null;
             }
             return new MenuNode(
@@ -319,10 +320,10 @@ public class MenuService {
     }
 
     private boolean hasPermission(List<String> permissions, String code) {
-        if (code == null || code.isBlank()) {
+        if (StrUtil.isBlank(code)) {
             return true;
         }
-        if (permissions == null || permissions.isEmpty()) {
+        if (CollUtil.isEmpty(permissions)) {
             return false;
         }
         return permissions.contains("*") || permissions.contains(code);
@@ -332,7 +333,7 @@ public class MenuService {
         String linkType = normalizeStoredLinkType(row.getLinkType());
         String openMode = normalizeStoredOpenMode(row.getOpenMode());
         boolean external = LINK_EXTERNAL.equals(linkType);
-        String externalUrl = external ? trimToNull(row.getExternalUrl()) : null;
+        String externalUrl = external ? StrUtil.trimToNull(row.getExternalUrl()) : null;
         boolean cacheEnabled = row.getCacheEnabled() != null && row.getCacheEnabled() != 0
             && (!external || OPEN_IFRAME.equals(openMode));
         return new MenuNode(
@@ -360,11 +361,11 @@ public class MenuService {
         if (request == null) {
             throw new BizException("请求参数不能为空");
         }
-        String nodeType = trimToNull(request.nodeType());
+        String nodeType = StrUtil.trimToNull(request.nodeType());
         if (!NODE_GROUP.equals(nodeType) && !NODE_LEAF.equals(nodeType)) {
             throw new BizException("菜单类型不正确");
         }
-        String title = trimToNull(request.title());
+        String title = StrUtil.trimToNull(request.title());
         if (title == null) {
             throw new BizException("请输入菜单名称");
         }
@@ -384,16 +385,16 @@ public class MenuService {
         if (parentId != null && parentId <= 0) {
             throw new BizException("所属目录不正确");
         }
-        String icon = trimToNull(request.icon());
+        String icon = StrUtil.trimToNull(request.icon());
         if (icon == null) {
             icon = "grid";
         }
         if (icon.length() > 50) {
             throw new BizException("图标标识不能超过 50 个字符");
         }
-        String routeName = trimToNull(request.routeName());
-        String permissionCode = trimToNull(request.permissionCode());
-        String description = trimToNull(request.description());
+        String routeName = StrUtil.trimToNull(request.routeName());
+        String permissionCode = StrUtil.trimToNull(request.permissionCode());
+        String description = StrUtil.trimToNull(request.description());
         boolean showInPortal = Boolean.TRUE.equals(request.showInPortal());
         boolean cacheEnabled = Boolean.TRUE.equals(request.cacheEnabled());
         int status = request.status();
@@ -406,23 +407,23 @@ public class MenuService {
                 icon, null, null, request.sort(), false, false, status, ACCESS_PERMISSION);
         }
 
-        String linkType = trimToNull(request.linkType());
+        String linkType = StrUtil.trimToNull(request.linkType());
         if (linkType == null) {
             linkType = LINK_INTERNAL;
         }
         if (!LINK_INTERNAL.equals(linkType) && !LINK_EXTERNAL.equals(linkType)) {
             throw new BizException("目标类型不正确");
         }
-        if (permissionCode != null && permissionCode.length() > 100) {
+        if (StrUtil.isNotEmpty(permissionCode) && permissionCode.length() > 100) {
             throw new BizException("权限码不能超过 100 个字符");
         }
-        if (description != null && description.length() > 255) {
+        if (StrUtil.isNotEmpty(description) && description.length() > 255) {
             throw new BizException("描述不能超过 255 个字符");
         }
 
         if (LINK_EXTERNAL.equals(linkType)) {
             String externalUrl = validateExternalUrl(request.externalUrl());
-            String openMode = trimToNull(request.openMode());
+            String openMode = StrUtil.trimToNull(request.openMode());
             if (openMode == null) {
                 openMode = OPEN_IFRAME;
             }
@@ -464,7 +465,7 @@ public class MenuService {
     }
 
     private String resolveAccessMode(MenuSaveRequest request) {
-        String explicit = trimToNull(request.accessMode());
+        String explicit = StrUtil.trimToNull(request.accessMode());
         if (explicit != null) {
             if (!ACCESS_PUBLIC.equals(explicit) && !ACCESS_PERMISSION.equals(explicit)) {
                 throw new BizException("访问方式不正确");
@@ -481,14 +482,14 @@ public class MenuService {
         if (isCoreRoute(routeName) && !ROUTE_PORTAL.equals(routeName)) {
             return true;
         }
-        if (routeName != null && routeName.startsWith("system-")) {
+        if (StrUtil.isNotBlank(routeName) && routeName.startsWith("system-")) {
             return true;
         }
-        return permissionCode != null && permissionCode.startsWith("system:");
+        return StrUtil.isNotBlank(permissionCode) && permissionCode.startsWith("system:");
     }
 
     private String validateExternalUrl(String rawUrl) {
-        String url = trimToNull(rawUrl);
+        String url = StrUtil.trimToNull(rawUrl);
         if (url == null) {
             throw new BizException("请输入外链地址");
         }
@@ -502,10 +503,9 @@ public class MenuService {
             URI uri = new URI(url);
             String scheme = uri.getScheme();
             String host = uri.getHost();
-            if (scheme == null
+            if (StrUtil.isBlank(scheme)
                 || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))
-                || host == null
-                || host.isBlank()) {
+                || StrUtil.isBlank(host)) {
                 throw new BizException("外链地址需为有效的 http/https 地址");
             }
             return url;
@@ -599,7 +599,7 @@ public class MenuService {
     }
 
     private boolean isCoreRoute(String routeName) {
-        return routeName != null && CORE_ROUTES.contains(routeName);
+        return StrUtil.isNotEmpty(routeName) && CORE_ROUTES.contains(routeName);
     }
 
     private String normalizeStoredLinkType(String value) {
@@ -611,7 +611,7 @@ public class MenuService {
     }
 
     private String normalizeStoredAccessMode(BiMenu row, boolean external) {
-        String value = trimToNull(row.getAccessMode());
+        String value = StrUtil.trimToNull(row.getAccessMode());
         if (ACCESS_PUBLIC.equals(value) || ACCESS_PERMISSION.equals(value)) {
             if (ACCESS_PUBLIC.equals(value)
                 && isProtectedFromPublic(row.getRouteName(), row.getPermissionCode())) {
@@ -622,22 +622,14 @@ public class MenuService {
         if (ROUTE_PORTAL.equals(row.getRouteName())) {
             return ACCESS_PUBLIC;
         }
-        if (external && trimToNull(row.getPermissionCode()) == null) {
+        if (external && StrUtil.trimToNull(row.getPermissionCode()) == null) {
             return ACCESS_PUBLIC;
         }
         return ACCESS_PERMISSION;
     }
 
-    private String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
-    }
-
     private int nvl(Integer value) {
-        return value == null ? 0 : value;
+        return ObjectUtil.defaultIfNull(value, 0);
     }
 
     private record NormalizedMenu(

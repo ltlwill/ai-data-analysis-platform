@@ -1,5 +1,8 @@
 package com.xh.bi.hr.salary.service;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.xh.bi.hr.salary.dto.SalaryOverviewResponse;
@@ -114,7 +117,7 @@ public class SalaryAnalysisService {
         boolean refresh
     ) {
         List<String> availableMonths = availableMonths(refresh);
-        String latestMonth = availableMonths.isEmpty() ? null : availableMonths.get(availableMonths.size() - 1);
+        String latestMonth = CollUtil.isEmpty(availableMonths) ? null : availableMonths.get(availableMonths.size() - 1);
         List<String> years = availableMonths.stream()
             .map(month -> month.substring(0, 4))
             .distinct()
@@ -146,7 +149,7 @@ public class SalaryAnalysisService {
             .filter(record -> matches(record, positionType, location, employmentType))
             .toList();
         List<SalaryRecord> yearRecords = rangeRecords.stream()
-            .filter(record -> record.month() != null && record.month().startsWith(targetYear + "-"))
+            .filter(record -> StrUtil.isNotEmpty(record.month()) && record.month().startsWith(targetYear + "-"))
             .toList();
         String targetMonth = month;
         List<SalaryRecord> monthRecords = allMonths
@@ -242,7 +245,7 @@ public class SalaryAnalysisService {
             previousYearMonths.add(previousYear + "-" + monthNumber);
         }
         List<SalaryRecord> previousYearRecords = records.stream()
-            .filter(record -> record.month() != null && previousYearMonths.contains(record.month()))
+            .filter(record -> StrUtil.isNotEmpty(record.month()) && previousYearMonths.contains(record.month()))
             .toList();
         String previousYearPeriod = formatYearPeriod(previousYear, currentYearMonths);
         PeriodComparison yearly = periodComparison(yearlyGroup, previousYearRecords, previousYearPeriod);
@@ -258,7 +261,7 @@ public class SalaryAnalysisService {
         List<SalaryRecord> previousRecords,
         String previousPeriod
     ) {
-        boolean hasPreviousData = !previousRecords.isEmpty();
+        boolean hasPreviousData = CollUtil.isNotEmpty(previousRecords);
         KpiGroup previous = kpi(previousRecords);
         return new PeriodComparison(
             previousPeriod,
@@ -334,7 +337,7 @@ public class SalaryAnalysisService {
     private SalaryRecord toRecord(SalaryBillRow row) {
         return new SalaryRecord(
             SalaryTransform.trimToNull(row.month()),
-            SalaryTransform.trimToNull(row.empNo()) != null ? row.empNo().trim() : "",
+            StrUtil.trimToEmpty(row.empNo()),
             SalaryTransform.transformName(row.billName(), row.infoName()),
             SalaryTransform.transformPositionType(row.positionType()),
             SalaryTransform.transformSalaryType(row.salaryType()),
@@ -509,7 +512,7 @@ public class SalaryAnalysisService {
     private int headcount(List<SalaryRecord> records) {
         return (int) records.stream()
             .map(SalaryRecord::empNo)
-            .filter(empNo -> empNo != null && !empNo.isEmpty())
+            .filter(StrUtil::isNotBlank)
             .distinct()
             .count();
     }
@@ -534,7 +537,7 @@ public class SalaryAnalysisService {
     }
 
     private BigDecimal nz(BigDecimal value) {
-        return value != null ? value : BigDecimal.ZERO;
+        return ObjectUtil.defaultIfNull(value, BigDecimal.ZERO);
     }
 
     private record SalaryRecord(

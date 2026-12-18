@@ -1,5 +1,6 @@
 package com.xh.bi.hr.salary.service;
 
+import cn.hutool.core.util.StrUtil;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
@@ -29,11 +30,7 @@ public final class SalaryTransform {
     }
 
     public static String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
+        return StrUtil.trimToNull(value);
     }
 
     public static String transformName(String billName, String infoName) {
@@ -135,7 +132,7 @@ public final class SalaryTransform {
     }
 
     public static String transformLocation(String raw) {
-        return raw != null && raw.contains(LOCATION_DONGGUAN) ? LOCATION_DONGGUAN : LOCATION_SHENZHEN;
+        return StrUtil.contains(raw, LOCATION_DONGGUAN) ? LOCATION_DONGGUAN : LOCATION_SHENZHEN;
     }
 
     public static String transformDepartment(String raw) {

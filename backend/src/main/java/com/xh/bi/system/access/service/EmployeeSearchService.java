@@ -1,5 +1,6 @@
 package com.xh.bi.system.access.service;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.xh.bi.framework.datasource.DataSourceNames;
 import com.xh.bi.system.access.dto.EmployeeOption;
@@ -19,8 +20,8 @@ public class EmployeeSearchService {
 
     @DS(DataSourceNames.USER)
     public List<EmployeeOption> search(String keyword) {
-        String kw = keyword == null ? "" : keyword.trim();
-        if (kw.isEmpty()) {
+        String kw = StrUtil.trimToEmpty(keyword);
+        if (StrUtil.isBlank(kw)) {
             return List.of();
         }
         return mapper.searchEmployees(kw).stream()

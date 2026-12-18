@@ -1,5 +1,6 @@
 package com.xh.bi.workhours.notify;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.xh.bi.system.auth.AuthService;
 import com.xh.bi.framework.common.BizException;
@@ -61,7 +62,7 @@ public class NotifyService {
             .map(item -> new NotifyMessage(StrUtil.trim(item.empNo()), item.msg()))
             .filter(item -> StrUtil.isNotBlank(item.empNo()) && StrUtil.isNotBlank(item.msg()))
             .toList();
-        if (messages.isEmpty()) {
+        if (CollUtil.isEmpty(messages)) {
             throw new BizException("没有可发送的通知");
         }
 

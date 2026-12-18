@@ -1,5 +1,8 @@
 package com.xh.bi.workhours.dashboard;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.xh.bi.workhours.dashboard.dto.OverviewResponse;
 import com.xh.bi.workhours.dashboard.dto.OverviewResponse.Bucket;
 import com.xh.bi.workhours.dashboard.dto.OverviewResponse.ExtraDay;
@@ -11,6 +14,7 @@ import com.xh.bi.workhours.dashboard.dto.OverviewResponse.ProjectAnomaly;
 import com.xh.bi.workhours.dashboard.dto.OverviewResponse.ProjectAnomalyPerson;
 import com.xh.bi.workhours.dashboard.dto.OverviewResponse.ProjectSummary;
 import com.xh.bi.workhours.dashboard.dto.OverviewResponse.Stats;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -85,7 +89,7 @@ public class AnalysisService {
             String leave = normalizeDate(b.leaveDate());
             String transferRaw = b.transferDate();
             String transfer = normalizeDate(transferRaw);
-            if (transferRaw != null && !transferRaw.isBlank()) {
+            if (StrUtil.isNotBlank(transferRaw)) {
                 if (transfer != null) {
                     transferApplied++;
                 } else {
@@ -97,10 +101,10 @@ public class AnalysisService {
                 entry,
                 leave,
                 transfer,
-                trimToNull(b.empName()),
-                trimToNull(b.salaryType()),
-                trimToNull(b.empType()),
-                trimToNull(b.workStatus()));
+                StrUtil.trimToNull(b.empName()),
+                StrUtil.trimToNull(b.salaryType()),
+                StrUtil.trimToNull(b.empType()),
+                StrUtil.trimToNull(b.workStatus()));
             baseByEmp.computeIfAbsent(b.empNo(), k -> new ArrayList<>()).add(rec);
         }
         baseByEmp.values().forEach(list -> list.sort(nullSafeDateComparator()));
@@ -112,13 +116,13 @@ public class AnalysisService {
                 continue;
             }
             salaryByEmp.computeIfAbsent(s.empNo(), k -> new ArrayList<>())
-                .add(new SalarySeg(segStart, normalizeDate(s.endDate()), trimToNull(s.salaryType())));
+                .add(new SalarySeg(segStart, normalizeDate(s.endDate()), StrUtil.trimToNull(s.salaryType())));
         }
         salaryByEmp.values().forEach(list -> list.sort(Comparator.comparing(seg -> seg.start)));
 
         Map<String, String> infoSalaryByEmp = new HashMap<>();
         for (AnalysisRepository.SalaryTypeInfoRow s : repo.salaryTypeInfos()) {
-            String type = trimToNull(s.salaryType());
+            String type = StrUtil.trimToNull(s.salaryType());
             if (type != null) {
                 infoSalaryByEmp.putIfAbsent(s.empNo().trim(), mapSalary(type));
             }
@@ -127,7 +131,7 @@ public class AnalysisService {
         Map<String, List<RdSeg>> rdByEmp = new HashMap<>();
         for (AnalysisRepository.RdTypeChangeRow t : repo.rdTypeChanges()) {
             String segStart = normalizeDate(t.startDate());
-            String type = trimToNull(t.rdType());
+            String type = StrUtil.trimToNull(t.rdType());
             if (segStart == null || type == null) {
                 continue;
             }
@@ -145,10 +149,10 @@ public class AnalysisService {
             String key = row.empNo() + "|" + date;
             DayAgg agg = attendance.get(key);
             if (agg == null) {
-                agg = new DayAgg(row.empNo(), date, trimToNull(row.empName()));
+                agg = new DayAgg(row.empNo(), date, StrUtil.trimToNull(row.empName()));
                 attendance.put(key, agg);
             }
-            String type = trimToNull(row.workType());
+            String type = StrUtil.trimToNull(row.workType());
             if (type != null) {
                 agg.types.add(type);
             }
@@ -182,7 +186,7 @@ public class AnalysisService {
             .map(row -> new ProjectSummary(
                 row.projectCode(), row.projectName(), row.specModel(), row.productType(),
                 row.startDate(), row.endDate(),
-                row.totalWorkHours() == null ? 0.0 : round1(row.totalWorkHours().doubleValue()),
+                round1(ObjectUtil.defaultIfNull(row.totalWorkHours(), BigDecimal.ZERO).doubleValue()),
                 row.times()))
             .sorted(Comparator.comparing(ProjectSummary::startDate,
                     Comparator.nullsLast(Comparator.<String>reverseOrder()))
@@ -222,13 +226,13 @@ public class AnalysisService {
         for (AnalysisRepository.RosterRow member : roster) {
             String empNo = member.empNo();
             List<BaseRec> recs = baseByEmp.getOrDefault(empNo, List.of());
-            if (recs.isEmpty()) {
+            if (CollUtil.isEmpty(recs)) {
                 noHrMatch++;
             }
             List<DayAgg> days = daysByEmp.getOrDefault(empNo, List.of());
             boolean hasReports = empsWithReports.contains(empNo);
 
-            String lastDay = days.isEmpty() ? null : days.get(days.size() - 1).date;
+            String lastDay = CollUtil.isEmpty(days) ? null : days.get(days.size() - 1).date;
             PersonMetadata metadata = personMetadata(empNo, lastDay, recs, salaryByEmp, infoSalaryByEmp);
             BaseRec effective = metadata.effective;
             String status = metadata.status;
@@ -243,13 +247,13 @@ public class AnalysisService {
                 BaseRec projectEffective = projectMetadata.effective;
                 String projectName = firstNonBlank(
                     projectEffective != null ? projectEffective.name : null,
-                    member.name(), days.isEmpty() ? null : days.get(0).empName);
+                    member.name(), CollUtil.isEmpty(days) ? null : days.get(0).empName);
                 String projectEmpType = projectEffective != null ? projectEffective.empType
-                    : (recs.isEmpty() ? "" : recs.get(0).empType);
+                    : (CollUtil.isEmpty(recs) ? "" : recs.get(0).empType);
                 String projectHire = projectEffective != null
                     ? (projectEffective.transfer != null ? projectEffective.transfer : projectEffective.entry) : null;
                 projectAnomalyPersons.add(new ProjectAnomalyPerson(
-                    empNo, projectName, nullToEmpty(projectEmpType), projectMetadata.salary, projectMetadata.status,
+                    empNo, projectName, StrUtil.nullToEmpty(projectEmpType), projectMetadata.salary, projectMetadata.status,
                     projectHire, projectEffective != null ? projectEffective.leave : null,
                     projectCounts[0], projectCounts[1]));
             }
@@ -283,7 +287,7 @@ public class AnalysisService {
                 boolean reported = reportCount > 0;
                 double reportHours = validHours.getOrDefault(key, 0.0);
 
-                if (!recs.isEmpty() && recordAt(recs, day.date) == null && day.totalHours > 0) {
+                if (CollUtil.isNotEmpty(recs) && recordAt(recs, day.date) == null && day.totalHours > 0) {
                     localOutside++;
                 }
                 if (day.totalHours > 0 && contains(day.types, "休息") && !hourly) {
@@ -335,21 +339,21 @@ public class AnalysisService {
                 }
             }
 
-            if (expected == 0 && localExtras.isEmpty()) {
+            if (expected == 0 && CollUtil.isEmpty(localExtras)) {
                 continue;
             }
 
             String name = firstNonBlank(
                 effective != null ? effective.name : null,
                 member.name(),
-                days.isEmpty() ? null : days.get(0).empName);
-            String empType = effective != null ? effective.empType : (recs.isEmpty() ? "" : recs.get(0).empType);
+                CollUtil.isEmpty(days) ? null : days.get(0).empName);
+            String empType = effective != null ? effective.empType : (CollUtil.isEmpty(recs) ? "" : recs.get(0).empType);
             String hire = effective != null ? (effective.transfer != null ? effective.transfer : effective.entry) : null;
             String leave = effective != null ? effective.leave : null;
 
             if (!hasReports) {
                 neverReporter.add(new NeverReporter(
-                    empNo, name, nullToEmpty(empType), expected, personSal, status, hire, leave));
+                    empNo, name, StrUtil.nullToEmpty(empType), expected, personSal, status, hire, leave));
                 continue;
             }
 
@@ -376,7 +380,7 @@ public class AnalysisService {
             }
 
             persons.add(new Person(
-                empNo, name, nullToEmpty(empType), days.get(0).empName,
+                empNo, name, StrUtil.nullToEmpty(empType), days.get(0).empName,
                 personSal,
                 hire,
                 leave,
@@ -405,7 +409,7 @@ public class AnalysisService {
     }
 
     private List<ProjectAnomaly> projectAnomalies(Map<String, AnalysisRepository.ReportRow> reports) {
-        if (reports.isEmpty()) {
+        if (CollUtil.isEmpty(reports)) {
             return List.of();
         }
         Map<ReportProjectKey, AnalysisRepository.ReportDetailRow> details = new LinkedHashMap<>();
@@ -415,12 +419,12 @@ public class AnalysisService {
                 continue;
             }
             details.putIfAbsent(new ReportProjectKey(detail.reportId(), detail.projectCode()), detail);
-            if (detail.projectCode() != null && !detail.projectCode().isBlank()) {
+            if (StrUtil.isNotBlank(detail.projectCode())) {
                 codes.add(detail.projectCode());
             }
         }
         Map<String, AnalysisRepository.ProjectRow> projects = new HashMap<>();
-        if (!codes.isEmpty()) {
+        if (CollUtil.isNotEmpty(codes)) {
             for (AnalysisRepository.ProjectRow project : repo.projects(new ArrayList<>(codes))) {
                 projects.putIfAbsent(project.projectCode(), project);
             }
@@ -429,7 +433,7 @@ public class AnalysisService {
         for (AnalysisRepository.ReportDetailRow detail : details.values()) {
             AnalysisRepository.ReportRow report = reports.get(detail.reportId());
             String reportDate = normalizeDate(report.reportDate());
-            AnalysisRepository.ProjectRow project = detail.projectCode() == null || detail.projectCode().isBlank()
+            AnalysisRepository.ProjectRow project = StrUtil.isBlank(detail.projectCode())
                 ? null : projects.get(detail.projectCode());
             String projectStart = project != null ? normalizeDate(project.startDate()) : null;
             String projectEnd = project != null ? normalizeDate(project.endDate()) : null;
@@ -461,11 +465,11 @@ public class AnalysisService {
     private static PersonMetadata personMetadata(String empNo, String day, List<BaseRec> recs,
         Map<String, List<SalarySeg>> salaryByEmp, Map<String, String> infoSalaryByEmp) {
         BaseRec effective = day != null ? recordAt(recs, day) : null;
-        if (effective == null && !recs.isEmpty()) {
+        if (effective == null && CollUtil.isNotEmpty(recs)) {
             effective = recs.get(recs.size() - 1);
         }
         Boolean activeFlag = currentActiveStatus(recs);
-        String status = recs.isEmpty()
+        String status = CollUtil.isEmpty(recs)
             ? "未匹配"
             : (activeFlag != null
                 ? (activeFlag ? "在职" : "已离职")
@@ -489,7 +493,7 @@ public class AnalysisService {
         if (contains(day.types, "节日")) {
             return false;
         }
-        if (!recs.isEmpty() && recordAt(recs, day.date) == null) {
+        if (CollUtil.isNotEmpty(recs) && recordAt(recs, day.date) == null) {
             return false;
         }
         return true;
@@ -513,7 +517,7 @@ public class AnalysisService {
     private static Boolean currentActiveStatus(List<BaseRec> recs) {
         Boolean result = null;
         for (BaseRec rec : recs) {
-            String status = trimToNull(rec.workStatus);
+            String status = StrUtil.trimToNull(rec.workStatus);
             if (status == null) {
                 continue;
             }
@@ -554,7 +558,7 @@ public class AnalysisService {
     }
 
     private static String mapSalary(String value) {
-        String trimmed = trimToNull(value);
+        String trimmed = StrUtil.trimToNull(value);
         return "时薪".equals(trimmed) || "计时".equals(trimmed) ? "时薪" : "月薪";
     }
 
@@ -568,7 +572,7 @@ public class AnalysisService {
     }
 
     private static double decimal(java.math.BigDecimal value) {
-        return value == null ? 0.0 : value.doubleValue();
+        return ObjectUtil.defaultIfNull(value, BigDecimal.ZERO).doubleValue();
     }
 
     private static double round1(double value) {
@@ -576,24 +580,12 @@ public class AnalysisService {
     }
 
     private static Comparator<BaseRec> nullSafeDateComparator() {
-        return Comparator.comparing(rec -> rec.start == null ? "" : rec.start);
-    }
-
-    private static String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    private static String nullToEmpty(String value) {
-        return value == null ? "" : value;
+        return Comparator.comparing(rec -> StrUtil.nullToEmpty(rec.start));
     }
 
     private static String firstNonBlank(String... values) {
         for (String value : values) {
-            if (value != null && !value.isBlank()) {
+            if (StrUtil.isNotBlank(value)) {
                 return value;
             }
         }
@@ -601,7 +593,7 @@ public class AnalysisService {
     }
 
     static String normalizeDate(String value) {
-        String trimmed = trimToNull(value);
+        String trimmed = StrUtil.trimToNull(value);
         if (trimmed == null) {
             return null;
         }
@@ -620,7 +612,7 @@ public class AnalysisService {
     }
 
     private static LocalDate parseIso(String value) {
-        String trimmed = trimToNull(value);
+        String trimmed = StrUtil.trimToNull(value);
         if (trimmed == null) {
             return null;
         }
