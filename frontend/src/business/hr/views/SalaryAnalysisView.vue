@@ -21,6 +21,7 @@ import * as XLSX from 'xlsx'
 import ChartPanel from '../../../components/bi/ChartPanel.vue'
 import EChart from '../../../components/bi/EChart.vue'
 import KpiCard from '../../../components/bi/KpiCard.vue'
+import { useAuthStore } from '../../../stores/auth'
 import { useThemeStore } from '../../../stores/theme'
 import { createChartPalette } from '../../../theme/chartPalette'
 import { salaryApi } from '../api/salary'
@@ -106,9 +107,11 @@ const FALLBACK_LOCATIONS = ['东莞', '深圳']
 const FALLBACK_EMPLOYMENTS = ['正式', '派遣']
 
 const message = useMessage()
+const authStore = useAuthStore()
 const themeStore = useThemeStore()
 const chartPalette = computed(() => createChartPalette(themeStore.isDark))
 const envLabel = import.meta.env.VITE_ENV_LABEL
+const canViewSalaryDetail = computed(() => authStore.hasPermission('hr:salary:detail:view'))
 
 const filters = reactive<SalaryFilters>({
   year: ALL,
@@ -1193,7 +1196,7 @@ const columns: DataTableColumns<SalaryDetailRow> = [
       </ChartPanel>
     </div>
 
-    <section class="panel table-panel">
+    <section v-if="canViewSalaryDetail" class="panel table-panel">
       <header class="table-head">
         <div class="table-title">
           <h2>人员薪资明细</h2>
