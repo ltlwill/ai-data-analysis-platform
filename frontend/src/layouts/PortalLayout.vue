@@ -462,8 +462,9 @@ watch(
   (items) => {
     if (expandedInitialized) return
     const keys = items.filter(isMenuGroup).map(group => groupKey(group.key))
-    if (!keys.length) return
-    expandedKeys.value = keys
+    const [firstKey] = keys
+    if (!firstKey) return
+    expandedKeys.value = [firstKey]
     expandedInitialized = true
   },
   { immediate: true },

@@ -5,6 +5,7 @@ import {
   NDataTable,
   NEmpty,
   NIcon,
+  NInput,
   NRadioButton,
   NRadioGroup,
   NSelect,
@@ -47,6 +48,12 @@ interface SalaryFilters {
   positionType: string
   location: string
   employmentType: string
+}
+
+interface DetailFilters {
+  keyword: string
+  positionType: string
+  salaryType: string
 }
 
 interface KpiTrend {
@@ -94,6 +101,7 @@ const METRIC_DESCRIPTIONS: Record<KpiMetricKey, { monthly: string; yearly: strin
 
 const ALL = ''
 const FALLBACK_POSITIONS = ['IDL', 'DL']
+const FALLBACK_SALARY_TYPES = ['时薪', '月薪']
 const FALLBACK_LOCATIONS = ['东莞', '深圳']
 const FALLBACK_EMPLOYMENTS = ['正式', '派遣']
 
@@ -108,6 +116,11 @@ const filters = reactive<SalaryFilters>({
   positionType: ALL,
   location: ALL,
   employmentType: ALL,
+})
+const detailFilters = reactive<DetailFilters>({
+  keyword: '',
+  positionType: ALL,
+  salaryType: ALL,
 })
 const costDimension = ref<Dimension>('jobLevel')
 const salaryDimension = ref<Dimension>('jobLevel')
@@ -180,8 +193,8 @@ function formatAxisMoney(value: number) {
   return toWan(value).toFixed(2)
 }
 
-function withAll(label: string, values: readonly string[]) {
-  return [{ label: `全部${label}`, value: ALL }, ...values.map((value) => ({ label: value, value }))]
+function withAll(label: string, values: readonly string[], allLabel = `全部${label}`) {
+  return [{ label: allLabel, value: ALL }, ...values.map((value) => ({ label: value, value }))]
 }
 
 const yearOptions = computed(() =>
@@ -316,6 +329,9 @@ function onReset() {
   filters.positionType = ALL
   filters.location = ALL
   filters.employmentType = ALL
+  detailFilters.keyword = ''
+  detailFilters.positionType = ALL
+  detailFilters.salaryType = ALL
   void load(!latest)
 }
 
@@ -748,6 +764,60 @@ const dimensionSalaryOption = computed<EChartsOption>(() =>
 )
 
 const detailRows = computed<SalaryDetailRow[]>(() => overview.value?.details ?? [])
+const detailPositionOptions = computed(() =>
+  withAll(
+    '职位类型',
+    overview.value?.filterOptions.positions?.length
+      ? overview.value.filterOptions.positions
+      : FALLBACK_POSITIONS,
+    '全部',
+  ),
+)
+const detailSalaryOptions = computed(() => {
+  const values = Array.from(
+    new Set(detailRows.value.map((row) => row.salaryType).filter(Boolean)),
+  )
+  return withAll('薪资类型', values.length ? values : FALLBACK_SALARY_TYPES, '全部')
+})
+const filteredDetailRows = computed<SalaryDetailRow[]>(() => {
+  const keyword = detailFilters.keyword.trim().toLowerCase()
+  return detailRows.value.filter((row) => {
+    if (
+      keyword
+      && !(row.empNo ?? '').toLowerCase().includes(keyword)
+      && !(row.name ?? '').toLowerCase().includes(keyword)
+    ) {
+      return false
+    }
+    if (detailFilters.positionType && row.positionType !== detailFilters.positionType) return false
+    if (detailFilters.salaryType && row.salaryType !== detailFilters.salaryType) return false
+    return true
+  })
+})
+const hasDetailFilters = computed(() =>
+  Boolean(
+    detailFilters.keyword.trim()
+      || detailFilters.positionType
+      || detailFilters.salaryType,
+  ),
+)
+
+function onDetailPositionChange(value: SelectValue) {
+  detailFilters.positionType = selectString(value)
+}
+
+function onDetailSalaryChange(value: SelectValue) {
+  detailFilters.salaryType = selectString(value)
+}
+
+function detailConditionText() {
+  const parts = [
+    `工号/姓名 ${detailFilters.keyword.trim() || '全部'}`,
+    `职位类型 ${detailFilters.positionType || '全部'}`,
+    `薪资类型 ${detailFilters.salaryType || '全部'}`,
+  ]
+  return parts.join(' · ')
+}
 
 function exportConditionText() {
   const parts = [
@@ -756,17 +826,18 @@ function exportConditionText() {
     `职位类型 ${filters.positionType || '全部'}`,
     `办公地点 ${filters.location || '全部'}`,
     `用工类型 ${filters.employmentType || '全部'}`,
+    `明细条件 ${detailConditionText()}`,
     `导出时间 ${dayjs().format('YYYY-MM-DD HH:mm')}`,
   ]
   return `查询条件：${parts.join(' · ')}`
 }
 
 function exportDetailExcel() {
-  const rows = detailRows.value
+  const rows = filteredDetailRows.value
   if (!rows.length) return
   const header = [
     '工号', '姓名', '职位类型', '薪资类型', '司龄', '职级',
-    '个税(元)', '社保(元)', '公积金(元)', '其他(元)', '实发工资(元)',
+    '个税(元)', '个人社保(元)', '个人公积金(元)', '其他(元)', '实发工资(元)',
   ]
   const data = rows.map((row) => [
     row.empNo || '',
@@ -888,17 +959,17 @@ const columns: DataTableColumns<SalaryDetailRow> = [
     render: (row) => numberCell(row.tax),
   },
   {
-    title: '社保(元)',
+    title: '个人社保(元)',
     key: 'socialInsurance',
-    width: 115,
+    width: 125,
     align: 'right',
     sorter: (a, b) => Number(a.socialInsurance) - Number(b.socialInsurance),
     render: (row) => numberCell(row.socialInsurance),
   },
   {
-    title: '公积金(元)',
+    title: '个人公积金(元)',
     key: 'housingFund',
-    width: 120,
+    width: 130,
     align: 'right',
     sorter: (a, b) => Number(a.housingFund) - Number(b.housingFund),
     render: (row) => numberCell(row.housingFund),
@@ -1124,35 +1195,67 @@ const columns: DataTableColumns<SalaryDetailRow> = [
 
     <section class="panel table-panel">
       <header class="table-head">
-        <div>
+        <div class="table-title">
           <h2>人员薪资明细</h2>
           <p>
-                {{ allMonthsSelected ? `${filters.year} 年全部月份` : `统计月份 ${asOfMonth || '-'}` }} · 共 {{ formatInt(detailRows.length) }} 条记录
+            {{ allMonthsSelected ? `${filters.year} 年全部月份` : `统计月份 ${asOfMonth || '-'}` }} · 共 {{ formatInt(filteredDetailRows.length) }} 条记录<template v-if="hasDetailFilters">（全部 {{ formatInt(detailRows.length) }} 条）</template>
           </p>
         </div>
-        <n-button secondary :disabled="!detailRows.length" @click="exportDetailExcel">
-          <template #icon>
-            <n-icon aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-            </n-icon>
-          </template>
-          导出 Excel
-        </n-button>
+        <div class="detail-toolbar" aria-label="人员薪资明细筛选条件">
+          <div class="field">
+            <label>工号/姓名</label>
+            <n-input
+              v-model:value="detailFilters.keyword"
+              size="small"
+              clearable
+              placeholder="输入工号/姓名搜索"
+              style="width: 168px"
+            />
+          </div>
+          <div class="field">
+            <label>职位类型</label>
+            <n-select
+              :value="detailFilters.positionType"
+              :options="detailPositionOptions"
+              size="small"
+              style="width: 116px"
+              @update:value="onDetailPositionChange"
+            />
+          </div>
+          <div class="field">
+            <label>薪资类型</label>
+            <n-select
+              :value="detailFilters.salaryType"
+              :options="detailSalaryOptions"
+              size="small"
+              style="width: 116px"
+              @update:value="onDetailSalaryChange"
+            />
+          </div>
+          <n-button secondary size="small" :disabled="!filteredDetailRows.length" @click="exportDetailExcel">
+            <template #icon>
+              <n-icon aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+              </n-icon>
+            </template>
+            导出 Excel
+          </n-button>
+        </div>
       </header>
       <n-data-table
         :columns="columns"
-        :data="detailRows"
+        :data="filteredDetailRows"
         :bordered="false"
         size="small"
-        :scroll-x="1165"
+        :scroll-x="1180"
         :pagination="{ pageSize: 15 }"
       >
         <template #empty>
-          <n-empty :description="overview ? '当前筛选条件下暂无人员薪资明细' : idleHint" />
+          <n-empty :description="overview ? (hasDetailFilters ? '当前明细筛选条件下暂无人员薪资记录' : '当前筛选条件下暂无人员薪资明细') : idleHint" />
         </template>
       </n-data-table>
       <p class="salary-table-note">
@@ -1263,11 +1366,30 @@ const columns: DataTableColumns<SalaryDetailRow> = [
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
-.table-head > div {
+.table-title {
   min-width: 0;
+}
+
+.detail-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  flex: 1 1 560px;
+  min-width: 0;
+}
+
+.detail-toolbar .field {
+  flex: none;
+}
+
+.detail-toolbar .field label {
+  white-space: nowrap;
 }
 
 .salary-table-note {
